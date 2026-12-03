@@ -1,7 +1,8 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <link href="https://fonts.googleapis.com/css2?family=Yuji+Syuku&display=block&text=%E9%96%8B%E5%8D%B7%E9%BB%9E%E4%B8%80%E4%B8%8B%E6%9C%89%E7%9B%8A%E5%AD%B8%E8%80%8C%E6%99%82%E7%BF%92%E4%B8%8D%E4%BA%A6%E8%AA%AA%E4%B9%8E%E5%8D%97%E8%87%BA%E8%8B%B1%E6%AA%A2%E5%8D%83%E4%BA%94%E7%99%BE%E5%AD%97%E6%97%A5%E7%A9%8D%E6%9C%88%E7%B4%AF%E6%9E%97" rel="stylesheet">
-<link rel="icon" href="logo.png"><title>字林 · 南臺英檢練習</title>
+<link rel="icon" href="logo.png">
+<meta name="theme-color" content="#f3eee3"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="字林"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>字林 · 南臺英檢練習</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Serif+TC:wght@400;600;700&family=EB+Garamond:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -603,6 +604,10 @@ function battle(){
   <section class="card"><h2 style="font-size:19px">排行榜</h2><div id="sb">${board()}</div></section>`;
  $('#lv').onclick=leaveRoom;if(B.host)$('#re').onclick=()=>startGame(Math.random().toString(36).slice(2,10),Math.random()*2**31|0)}
 addEventListener('keydown',e=>{if(location.hash=='#battle'&&B.st=='play'&&/^[1-4]$/.test(e.key)&&!/INPUT|TEXTAREA/.test(document.activeElement?.tagName))bAns(+e.key-1)});
+/* ---------- install as an app (GitHub Pages only; the Claude artifact has its own frame) ---------- */
+if(!window.claude&&location.protocol=='https:'){
+ for(const[r,h]of[['manifest','manifest.webmanifest'],['apple-touch-icon','apple-touch-icon.png']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.appendChild(l)}
+ if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
 /* ---------- boot ---------- */
 top();
 fetch('words.json').then(r=>r.json()).then(d=>{W=d;go()}).catch(()=>{app.innerHTML='<div class="card"><h1>單字載入失敗</h1><p class="mut">請重新整理頁面。</p></div>'});
