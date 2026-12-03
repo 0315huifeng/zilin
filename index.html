@@ -66,6 +66,21 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px 
 .pos{display:inline-block;border:1px solid color-mix(in srgb,var(--seal) 50%,transparent);color:var(--seal);border-radius:3px;padding:0 7px;font:italic 500 14px "EB Garamond",serif}
 .spk{width:44px;height:44px;border-radius:50%;border:1px solid var(--wash);background:transparent;color:var(--ink);display:inline-grid;place-items:center;flex:none}
 .spk:hover{background:var(--soft)}.spk svg{width:20px;height:20px}
+.vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;margin-top:10px}
+.vcard{display:block;text-align:left;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:6px;background:var(--card);color:var(--ink);transition:transform .15s,border-color .15s}
+.vcard:hover{transform:translateY(-2px);border-color:var(--wash)}
+.vcard img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;filter:grayscale(.45) sepia(.2) contrast(1.05)}
+.vcard .vb{padding:10px 12px 12px}.vcard .vb b{display:block;line-height:1.35}.vcard .vb span{display:block;font-size:14px;color:var(--mut);margin-top:4px}
+.vcard .vp{float:right;font-size:13px;margin-left:6px}
+.yt{position:relative;aspect-ratio:16/9;border-radius:6px;overflow:hidden;background:#111;margin:12px 0}
+.yt iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.yt .cov{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;background:radial-gradient(circle at 50% 55%,color-mix(in srgb,var(--bg) 82%,transparent),var(--bg) 70%);color:var(--mut);font-size:18px;letter-spacing:.1em}
+.yt .cov[hidden],.yt .ccm[hidden]{display:none}
+.yt .ccm{position:absolute;left:0;right:0;bottom:0;height:30%;pointer-events:none;background:linear-gradient(transparent,var(--bg) 28%);display:flex;align-items:flex-end;justify-content:center;padding-bottom:6px;color:var(--mut);font-size:13px;letter-spacing:.15em}
+.yt.cover .ccm{display:none}
+.clipbar{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.clipbar .chk{display:flex;gap:6px;align-items:center;margin-left:auto;color:var(--mut);font-size:15px}
+.vq{margin-top:18px}.vq>p{font-size:19px;font-weight:700;line-height:1.5;margin:0 0 10px}
 .ex{background:var(--soft);border-radius:4px;padding:14px 16px;margin-top:14px;border-left:3px solid var(--wash)}
 .opts{display:grid;gap:10px;margin-top:16px}
 .opt{display:flex;gap:12px;align-items:center;text-align:left;min-height:54px;border:1px solid var(--line);border-radius:6px;background:var(--card);padding:10px 14px;font-size:17px;transition:border-color .15s,background .15s}
@@ -168,12 +183,13 @@ details{margin-top:8px}summary{cursor:pointer;min-height:32px}
  <div class="chip" title="今日經驗值"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="var(--xp)"/></svg><span id="xp">0</span></div>
 </div>
 <nav class="tabs" aria-label="分頁">
- <button class="tab" data-v="home">首頁</button><button class="tab" data-v="vocab">單字練習</button><button class="tab" data-v="list">單字表</button><button class="tab" data-v="mock">模擬測驗</button><button class="tab" data-v="battle">對戰</button><button class="tab" data-v="review">錯題本</button>
+ <button class="tab" data-v="home">首頁</button><button class="tab" data-v="vocab">單字練習</button><button class="tab" data-v="list">單字表</button><button class="tab" data-v="mock">模擬測驗</button><button class="tab" data-v="video">影片聽力</button><button class="tab" data-v="battle">對戰</button><button class="tab" data-v="review">錯題本</button>
 </nav></header>
 <main id="app"><div class="card"><h1>載入單字中…</h1><p class="mut" id="load">正在讀取 1500 單字範圍</p></div></main>
 <div id="dlg"></div>
 <script src="bank.js"></script>
 <script src="reading.js"></script>
+<script src="video.js"></script>
 <script>
 {
 const $=s=>document.querySelector(s),app=$('#app');
@@ -306,7 +322,7 @@ function grade(n,ok){const b=S.box[n]||[0,0],lv=ok?Math.min(b[0]+1,6):0;S.box[n]
 const mastered=()=>Object.values(S.box).filter(b=>b[0]>=3).length;
 const dueN=()=>Object.values(S.box).filter(b=>b[1]<=DAY()).length;
 /* ---------- routing ---------- */
-const views={home,vocab,list,mock,battle,review};
+const views={home,vocab,list,mock,video,battle,review};
 /* battle needs Claude's live room: outside claude.ai (e.g. GitHub Pages) the tab is hidden */
 if(!window.claude){delete views.battle;document.querySelector('.tab[data-v=battle]')?.remove()}
 function go(){if(!W.length)return;const v=(location.hash||'#home').slice(1);const f=views[v]?v:'home';
@@ -608,6 +624,60 @@ addEventListener('keydown',e=>{if(location.hash=='#battle'&&B.st=='play'&&/^[1-4
 if(!window.claude&&location.protocol=='https:'){
  for(const[r,h]of[['manifest','manifest.webmanifest'],['apple-touch-icon','apple-touch-icon.png']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.appendChild(l)}
  if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+/* ---------- video listening (official 影片素材區 clips, played from YouTube) ---------- */
+const VID=window.VIDEO||[],VD={cur:null,ci:0,st:null,ok:0,n:0,cover:S.vcover||'cc'};S.vid=S.vid||{};
+const vTot=v=>v.clips.reduce((n,c)=>n+c.q.length,0),mmss=t=>(t/60|0)+':'+String(t%60).padStart(2,'0');
+const ytSrc=(id,s,e,auto)=>`https://www.youtube-nocookie.com/embed/${id}?start=${s}&end=${e}&rel=0&playsinline=1&modestbranding=1&cc_load_policy=0&enablejsapi=1${auto?'&autoplay=1':''}`;
+/* hide YouTube's own subtitles (they would give the answers away): ask the player to unload its captions module a few times while it starts */
+/* YouTube embed message protocol: after the handshake the player reports its modules; whenever captions load, unload them */
+const ytMsg=(f,func,args=[])=>{try{f.contentWindow.postMessage(JSON.stringify({event:'command',func,args,id:'zl',channel:'widget'}),'*')}catch{}};
+const noCC=f=>{const hs=()=>{try{f.contentWindow.postMessage(JSON.stringify({event:'listening',id:'zl',channel:'widget'}),'*')}catch{}ytMsg(f,'unloadModule',['captions']);ytMsg(f,'unloadModule',['cc'])};
+ [250,800,1600,3000,5000,8000].forEach(t=>setTimeout(hs,t))};
+addEventListener('message',e=>{if(!/youtube/.test(e.origin))return;let d;try{d=typeof e.data=='string'?JSON.parse(e.data):e.data}catch{return}
+ const f=$('#ytf');if(!f||e.source!==f.contentWindow)return;
+ const mods=d&&(d.info&&d.info.modules||d.event=='onApiChange'&&['captions']);if(d.event=='onReady'||mods&&String(mods).includes('captions')){ytMsg(f,'unloadModule',['captions']);ytMsg(f,'unloadModule',['cc'])}});
+function video(){const v=VID.find(x=>x.id===VD.cur);if(!v)return vList();vClip(v)}
+function vList(){VD.cur=null;const done=VID.filter(v=>S.vid[v.id]!=null).length;
+ const sec=sem=>`<h2 style="margin-top:22px">${sem} 學期影片</h2><div class="vgrid">${VID.filter(v=>v.sem===sem).map(v=>{const b=S.vid[v.id],n=vTot(v);
+  return`<button class="vcard" data-id="${v.id}"><img loading="lazy" alt="" src="https://i.ytimg.com/vi/${v.id}/mqdefault.jpg"><div class="vb">${b!=null?`<span class="tag ${b==n?'ok':'x'} small vp">${b}/${n}</span>`:''}<b class="en">${esc(v.t)}</b><span>${esc(v.z)} · ${n} 題</span></div></button>`}).join('')}</div>`;
+ app.innerHTML=`<section class="card pop"><h1 style="margin-top:0">影片聽力</h1>
+ <p>用官網「影片素材區」的真人原聲練聽力：每部影片切成幾個 10–30 秒的片段，聽完回答問題，答完看中文解析。</p>
+ <p class="mut small">影片從 YouTube 播放，需要網路。題目和解析是自編的，片段時間依影片英文字幕挑選。已練習 ${done} / ${VID.length} 部。</p>
+ ${navigator.onLine===false?'<p class="tag bad">目前離線，影片無法播放</p>':''}
+ ${sec('114-2')}${sec('114-1')}</section>`;
+ app.querySelectorAll('.vcard').forEach(b=>b.onclick=()=>{VD.cur=b.dataset.id;VD.ci=0;VD.st=null;VD.ok=0;VD.n=0;video()})}
+function vClip(v){if(VD.ci>=v.clips.length)return vEnd(v);const c=v.clips[VD.ci];
+ if(!VD.st||VD.st.c!==c)VD.st={c,qs:c.q.map(r=>{const o=shuffle(r.slice(1,5));return{t:r[0],o,a:o.indexOf(r[1]),x:r[5]}}),pk:{}};
+ const st=VD.st;
+ app.innerHTML=`<section class="card pop"><div class="clipbar"><button class="btn ghost" id="vback" style="min-height:40px;padding:6px 14px;font-size:16px">← 影片列表</button>
+ <span class="mut">片段 ${VD.ci+1} / ${v.clips.length}</span></div>
+ <h2 class="en" style="margin:14px 0 2px">${esc(v.t)}</h2><p class="mut small" style="margin:0">${esc(v.z)}</p>
+ <div class="yt"><iframe id="ytf" title="${esc(v.t)}" src="${ytSrc(v.id,c.s,c.e,false)}" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe><div class="ccm" id="ccm" ${VD.cover=='cc'?'':'hidden'}>字幕已遮住</div><div class="cov" id="cov" ${VD.cover=='all'?'':'hidden'}>專心聽 · 不看畫面</div></div>
+ <div class="clipbar"><button class="btn" id="vplay">▶ 播放片段</button><span class="mut small">${mmss(c.s)}–${mmss(c.e)}</span>
+ <label class="chk">畫面<select id="vcov">${[['cc','遮住字幕'],['all','整個遮住'],['none','不遮']].map(([k,l])=>`<option value="${k}" ${VD.cover==k?'selected':''}>${l}</option>`).join('')}</select></label></div><div id="vqs"></div></section>`;
+ $('#ytf').onload=e=>noCC(e.target);
+ $('#vback').onclick=()=>{VD.cur=null;video()};
+ $('#vplay').onclick=()=>{$('#ytf').src=ytSrc(v.id,c.s,c.e,true)+'&r='+Date.now();$('#vplay').textContent='▶ 重播片段'};
+ $('#vcov').onchange=e=>{VD.cover=S.vcover=e.target.value;save();$('#cov').hidden=VD.cover!='all';$('#ccm').hidden=VD.cover!='cc'};
+ vQs(v)}
+function vQs(v,hit){const st=VD.st,box=$('#vqs'),all=st.qs.every((q,i)=>st.pk[i]!=null),last=VD.ci+1>=v.clips.length;
+ box.innerHTML=st.qs.map((q,i)=>{const p=st.pk[i],ans=p!=null;return`<div class="vq"><p class="en">${st.qs.length>1?(i+1)+'. ':''}${esc(q.t)}</p>
+  <div class="opts">${q.o.map((o,j)=>`<button class="opt ${ans?(j==q.a?'ok':j==p?'bad':''):''}" data-q="${i}" data-i="${j}" ${ans?'disabled':''}><kbd>${'ABCD'[j]}</kbd><span class="en">${esc(o)}</span></button>`).join('')}</div>
+  ${ans?`<div class="ex"><b>${p==q.a?'答對了 +10 XP':'正確答案：'+esc(q.o[q.a])}</b><br>${esc(q.x)}</div>`:''}</div>`}).join('')
+  +(all?`<div class="feed ok" id="vfd"><span>${last?'最後一段完成了':'這段完成了'}</span><button class="btn ok" id="vnx">${last?'看結果':'下一段'}</button></div>`:'');
+ box.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{const i=+b.dataset.q,j=+b.dataset.i;if(st.pk[i]!=null)return;st.pk[i]=j;VD.n++;
+  const good=j===st.qs[i].a;if(good){VD.ok++;gain(10)}vQs(v,[i,good])});
+ if(hit){const[i,good]=hit;fx(box.querySelector(`.opt[data-q="${i}"].${good?'ok':'bad'}`),good,good?10:0);
+  (box.querySelector('#vfd')||box.querySelectorAll('.vq')[i].querySelector('.ex')).scrollIntoView({block:'nearest',behavior:'smooth'})}
+ if($('#vnx'))$('#vnx').onclick=()=>{VD.ci++;VD.st=null;video();scrollTo(0,0)}}
+function vEnd(v){const n=vTot(v),b=S.vid[v.id];if(b==null||VD.ok>b){S.vid[v.id]=VD.ok;save()}
+ const i=VID.indexOf(v),nx=VID[(i+1)%VID.length];
+ app.innerHTML=`<section class="card pop" style="text-align:center"><p class="mut">${esc(v.z)}</p><h1>答對 <span class="en" style="color:var(--pri)">${VD.ok}</span> / ${n}</h1>
+ <p>${VD.ok==n?'全對！這部影片的重點都聽懂了。':VD.ok>=n*.7?'不錯，答錯的片段可以再聽一次。':'可以重做一次，先遮住畫面專心聽。'}</p>
+ <div class="row" style="justify-content:center;margin-top:16px"><button class="btn" id="vagain">再做一次</button><button class="btn ghost" id="vnext">下一部影片</button><button class="btn ghost" id="vlist">影片列表</button></div></section>`;
+ $('#vagain').onclick=()=>{VD.ci=0;VD.st=null;VD.ok=0;VD.n=0;video()};
+ $('#vnext').onclick=()=>{VD.cur=nx.id;VD.ci=0;VD.st=null;VD.ok=0;VD.n=0;video();scrollTo(0,0)};
+ $('#vlist').onclick=()=>{VD.cur=null;video()}}
 /* ---------- boot ---------- */
 top();
 fetch('words.json').then(r=>r.json()).then(d=>{W=d;go()}).catch(()=>{app.innerHTML='<div class="card"><h1>單字載入失敗</h1><p class="mut">請重新整理頁面。</p></div>'});

@@ -1,7 +1,7 @@
 /* 字林 offline cache: the app files are stored on first visit; every later visit is served from the cache
    at once and refreshed in the background, so the app opens offline and picks up updates on the next launch. */
-const CACHE = 'zilin-v1';
-const CORE = ['./', 'index.html', 'bank.js', 'reading.js', 'words.json', 'logo.png',
+const CACHE = 'zilin-v2';
+const CORE = ['./', 'index.html', 'bank.js', 'reading.js', 'video.js', 'words.json', 'logo.png',
   'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'];
 
 self.addEventListener('install', e => {
