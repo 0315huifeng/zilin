@@ -148,6 +148,8 @@ details{margin-top:8px}summary{cursor:pointer;min-height:32px}
 #intro .cord{position:absolute;left:50%;height:3px;width:calc(var(--w) + 60px);transform:translateX(-50%);background:#8f2a1e;border-radius:2px;transition:width .95s cubic-bezier(.2,.85,.25,1)}
 #intro .c1{top:calc(50% - var(--hh)*.72)}#intro .c2{top:calc(50% + var(--hh)*.72)}
 #intro .scroll.open .cord{width:calc(15 * (var(--w) + 6px) + 20px)}
+@media(max-width:620px){#intro .scroll{--w:min(30px,calc((100vw - 90px)/10))}#intro .slip:nth-child(-n+2),#intro .slip:nth-child(n+13){display:none}
+ #intro .slips{transform:translateX(calc((var(--w) + 6px)/2))}#intro .scroll.open .cord{width:calc(10 * (var(--w) + 6px) + 16px)}#intro .label{font-size:32px}}
 #intro .label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);writing-mode:vertical-rl;background:#f7f1e3;color:#1d1b18;border:2px solid #b8342a;padding:14px 8px;font:400 40px/1 "Yuji Syuku","LXGW WenKai TC",serif;letter-spacing:.3em;filter:url(#brushInk);text-shadow:0 0 1px #1d1b18aa;box-shadow:0 6px 14px #0003;transition:opacity .35s,transform .5s}
 #intro .scroll.open .label{opacity:0;transform:translate(-50%,-60%) rotate(-6deg)}
 #intro .hint{position:absolute;bottom:14vh;margin:0;color:var(--mut);letter-spacing:.5em;font:400 17px "Yuji Syuku","LXGW WenKai TC",serif;animation:breathe2 2.4s ease-in-out infinite!important;animation-play-state:running!important}
@@ -160,6 +162,7 @@ details{margin-top:8px}summary{cursor:pointer;min-height:32px}
 <header class="top"><div class="topin">
  <div class="logo"><img src="logo.png" alt="字林 南臺英檢" width="48" height="48"><span>字林<small>南臺英檢練習</small></span></div>
  <div class="chip" title="連續練習天數"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M12 2c1 4 5 5 5 11a5 5 0 0 1-10 0c0-3 2-4 2-7 2 1 3 3 3 5 1-3 0-6 0-9z" fill="var(--seal)"/></svg><span id="streak">0</span></div>
+ <button class="snd" id="rpl" type="button" title="重播開場動畫" aria-label="重播開場動畫"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="5" y="3" width="3.2" height="18" rx="1"/><rect x="10.4" y="3" width="3.2" height="18" rx="1"/><rect x="15.8" y="3" width="3.2" height="18" rx="1"/><path d="M3 8h18M3 16h18" stroke="var(--seal)"/></svg></button>
  <button class="snd" id="snd" type="button"></button>
  <div class="chip" title="今日經驗值"><svg width="22" height="22" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z" fill="var(--xp)"/></svg><span id="xp">0</span></div>
 </div>
@@ -213,7 +216,9 @@ function flute(out,t,f,dur,vol=.1){const o=AC.createOscillator(),g=AC.createGain
  osc(out,t,f*2,dur*.7,vol*.12,'sine',0,.1);noiseHit(out,t,dur*.8,vol*.35,'bandpass',f,6)}
 function swish(out,t,vol=.45){noiseHit(out,t,.42,vol,'bandpass',500,1.1,6000);noiseHit(out,t+.05,.25,vol*.4,'highpass',4000,.7)}
 function drum(out,t,vol=.4){osc(out,t,82,.55,vol,'sine',46,.003);noiseHit(out,t,.09,vol*.35,'lowpass',260,.7)}
-{const it=$('#intro');
+{const it=$('#intro'),replay=(()=>{try{const r=sessionStorage.getItem('zl-replay');sessionStorage.removeItem('zl-replay');return r}catch{return null}})();
+ /* the full opening plays on the first visit of each day (or on replay); later visits go straight to the home page */
+ if(S.introDay===today()&&!replay)it.remove();else{
  /* ink bamboo forest, drawn once and placed in both halves of the cut */
  let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,W=1600,H=900;let g='';
  const leaf=(x,y,ang,L,op,dl)=>`<path class="lf" style="animation-delay:${dl.toFixed(2)}s" transform="translate(${x.toFixed(0)} ${y.toFixed(0)}) rotate(${ang.toFixed(0)})" d="M0 0Q${L*.45} ${-L*.13} ${L} 0Q${L*.45} ${L*.06} 0 0Z" fill="var(--ink)" opacity="${op}"/>`;
@@ -254,13 +259,13 @@ function drum(out,t,vol=.4){osc(out,t,82,.55,vol,'sine',46,.003);noiseHit(out,t,
  /* 開卷: a tied bundle of bamboo slips waits; the click unrolls it (and lets the browser play sound), then the bamboo intro follows */
  const sc=it.querySelector('.scroll'),txt=['','','一日一卷','日積月累','千五百字','南臺英檢','','字林','','開卷有益','學而時習','不亦說乎','','',''];
  sc.querySelector('.slips').innerHTML=txt.map((t,i)=>`<i class="slip" style="--i:${i};--d:${(Math.abs(i-7)*.045).toFixed(3)}s"><b>${t}</b></i>`).join('');
- let opened=false;const open=e=>{e&&e.stopPropagation();if(opened)return;opened=true;
+ let opened=false;const open=e=>{e&&e.stopPropagation();if(opened)return;opened=true;S.introDay=today();save();
   if(want)try{actx();const t=AC.currentTime+.02,o=abus();
    noiseHit(o,t,.5,.12,'highpass',2500,.7);
    for(let k=0;k<=7;k++)[-1,1].forEach(sd=>{if(k||sd>0){const tt=t+.08+k*.045+Math.random()*.012,f=900+Math.random()*700;osc(o,tt,f,.05,.16,'triangle',f*.7,.001);osc(o,tt,f*2.3,.025,.05,'sine',0,.001)}});
    osc(o,t+.5,330,.4,.12,'sine',300,.004)}catch{}
   sc.classList.add('open');setTimeout(()=>{sc.classList.add('gone');start();if(want)score();setTimeout(()=>sc.remove(),700)},1250)};
- sc.addEventListener('click',open);sc.addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();open(e)}});sc.focus({preventScroll:true})}
+ sc.addEventListener('click',open);sc.addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();open(e)}});sc.focus({preventScroll:true})}}
 /* ---------- sound effects ---------- */
 function sfx(ok){if(S.sfx===false)return;try{actx();const t=AC.currentTime+.01,o=abus();
  if(ok){pluck(o,t,587.3,.3,1.2);pluck(o,t+.07,659.3,.27,1.2);pluck(o,t+.14,880,.34,1.8,{vib:.004})}
@@ -272,11 +277,17 @@ function fx(btn,ok,pts){if(!btn)return;sfx(ok);
 const SND_ON='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7"/></svg>',
  SND_OFF='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="m17 9 5 6m0-6-5 6"/></svg>';
 function sndBtn(){const b=$('#snd');const on=S.sfx!==false;b.innerHTML=on?SND_ON:SND_OFF;b.title=on?'音效：開（點一下關閉）':'音效：關（點一下開啟）';b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',on)}
+$('#rpl').onclick=()=>{try{sessionStorage.setItem('zl-replay','1')}catch{}location.reload()};
 $('#snd').onclick=()=>{S.sfx=S.sfx===false;save();sndBtn();if(S.sfx)sfx(true)};sndBtn();
 /* ---------- speech ---------- */
 let rate=1,voices=[];const loadV=()=>{try{voices=speechSynthesis.getVoices().filter(v=>/^en/i.test(v.lang))}catch{}};
 try{loadV();speechSynthesis.onvoiceschanged=loadV}catch{}
-function say(lines,done){try{speechSynthesis.cancel();if(typeof lines=='string')lines=[['A',lines]];
+let ttsWarned=false;
+function ttsCheck(){if(ttsWarned)return true;loadV();if(!('speechSynthesis' in window)||voices.length||performance.now()<4000)return true;ttsWarned=true;
+ modal(`<h2>找不到英文語音</h2><p>這台裝置沒有可用的英文朗讀聲音，聽力題可能會沒有聲音，或用中文腔念英文。</p>
+ <ul class="small" style="padding-left:1.2em;line-height:1.8"><li><b>電腦</b>：請改用 Chrome 或 Edge 開啟。</li><li><b>iPhone / iPad</b>：設定 → 輔助使用 → 朗讀內容 → 聲音 → 英文，下載一個英文聲音。</li><li><b>Android</b>：設定 → 文字轉語音輸出 → 安裝英文語音資料（Google 文字轉語音）。</li></ul>
+ <p class="small mut">設定好之後重新整理頁面即可。</p><button class="btn wide" id="dx">知道了</button>`);$('#dx').onclick=close;return false}
+function say(lines,done){if(!ttsCheck())return;try{speechSynthesis.cancel();if(typeof lines=='string')lines=[['A',lines]];
  const us=voices.filter(v=>/US/.test(v.lang)),pool=us.length>1?us:voices;
  lines.forEach(([who,t],i)=>{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=rate;
  if(pool.length)u.voice=pool[who=='B'&&pool.length>1?1:0];u.pitch=who=='B'?.85:1.1;if(i==lines.length-1&&done)u.onend=done;speechSynthesis.speak(u)})}
@@ -418,7 +429,7 @@ function build(){const G=[],pick=(k)=>shuffle(BANK[k].map((v,i)=>[v,i])).slice(0
  G.forEach((g,gi)=>g.qs.forEach(q=>q.g=gi));return G}
 let M={on:false,done:false,G:[],Q:[],g:0,ans:{},plays:{},exam:true,start:0,timer:null};
 const LIMIT=50*60;
-function begin(){const G=build();M={on:true,done:false,G,Q:G.flatMap(g=>g.qs),g:0,ans:{},plays:{},exam:$('#md').value=='exam',start:Date.now(),timer:null};rate=+$('#rt').value;mock()}
+function begin(){const G=build();M={on:true,done:false,G,Q:G.flatMap(g=>g.qs),g:0,ans:{},plays:{},exam:$('#md').value=='exam',start:Date.now(),timer:null};rate=+$('#rt').value;mock();loadV();if(!voices.length)setTimeout(ttsCheck,600)}
 function mock(){clearInterval(M.timer);
  if(M.done)return result();
  if(!M.on){app.innerHTML=`<section class="card pop"><h1>模擬測驗</h1><p>每回從題庫隨機抽 <b>60 題</b>，比例跟正式考試一樣：聽力 25 題、閱讀 35 題，選項順序每次重新打亂。聽力由瀏覽器朗讀，建議戴耳機。</p>
