@@ -1,8 +1,9 @@
 /* 字林 offline cache: the app files are stored on first visit; every later visit is served from the cache
    at once and refreshed in the background, so the app opens offline and picks up updates on the next launch. */
-const CACHE = 'zilin-v3';
+const CACHE = 'zilin-v7';
 const CORE = ['./', 'index.html', 'bank.js', 'reading.js', 'video.js', 'words.json', 'logo.png',
-  'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'manifest.webmanifest'];
+  'icon-192.png', 'icon-512.png', 'apple-touch-icon.png', 'manifest.webmanifest',
+  ...['hamster-adult', 'hamster-baby', 'hamster-back', 'hamster-glance', 'hamster-celebrate', 'hamster-cheer', 'hamster-eat', 'hamster-egg', 'hamster-happy', 'hamster-hungry', 'hamster-neutral', 'hamster-sleep', 'hamster-sleepy', 'hamster-sulk', 'hamster-young', 'item-bento', 'item-berry', 'item-cricket', 'item-heart', 'item-scraps', 'item-seed', 'item-stash', 'item-worm'].map(f => 'pets/' + f + '.webp')];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
