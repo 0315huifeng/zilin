@@ -184,7 +184,7 @@ details{margin-top:8px}summary{cursor:pointer;min-height:32px}
 img.puff1{--px:1.035}img.puff2{--px:1.07}
 .pbox .scr{position:absolute;left:-6px;bottom:0;width:62px;pointer-events:none}
 .psay,.msay{position:absolute;z-index:6;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:6px 11px;font-size:14px;line-height:1.45;width:max-content;max-width:230px;box-shadow:0 8px 20px -10px #0005;pointer-events:none}
-.psay{left:50%;top:-6px;transform:translate(-50%,-100%)}
+.psay{white-space:pre-line;text-wrap:balance;text-align:center;left:50%;top:calc((1 - var(--sc,1))*100% - 6px);transform:translate(-50%,-100%)}
 .psay[hidden],.msay[hidden],.pbub[hidden],.pav[hidden]{display:none}
 .meter{display:grid;grid-template-columns:3.4em minmax(0,1fr) 2.2em;gap:8px;align-items:center;font-size:14px;margin:5px 0}
 .meter b{font:600 15px "EB Garamond",serif;text-align:right}
@@ -410,7 +410,7 @@ const tidy=()=>Math.max(0,100-Object.keys(S.wrong).length*5);
 const pcap=()=>S.goalXP*2;
 function petNew(type,name){const p={type,name,born:DAY(),full:80,joy:80,bank:0,over:0,stash:0,freeze:[],stage:0,hatched:false,t:Date.now(),chk:DAY(),msg:''};
  if(S.pet){p.grow=0;S.pet2=p;petSwap()}else{S.pet=p;save()}}
-function petSwap(){petTick();if(RM.on)rHide();const a=S.pet,b=S.pet2;a.grow=a.grow??mastered();
+function petSwap(){petTick();PT.jk=null;if(RM.on)rHide();const a=S.pet,b=S.pet2;a.grow=a.grow??mastered();
  b.bank=a.bank;b.freeze=[...new Set([...a.freeze,...b.freeze])];b.t=Date.now();b.chk=a.chk;
  S.pet=b;S.pet2=a;PT.fx=null;PT.fxT=PT.sayT=0;RM.pre=0;save();top()}
 function stageOf(){const p=S.pet;if(!p.hatched)return 0;const k=p.grow??mastered();return k>=800?4:k>=300?3:k>=50?2:1}
@@ -451,7 +451,7 @@ function petPaint(){clearTimeout(PT.tm);const p=S.pet,av=$('#pav'),bub=$('#pbub'
  document.querySelectorAll('.pb').forEach(b=>b.parentElement.classList.toggle('zz',s=='sleep'));
  av.hidden=false;av.title=`${p.name}：${petText(s)}`;av.setAttribute('aria-label',av.title);
  const nd=petNeed();bub.hidden=!nd;if(nd)bub.textContent=nd[1];
- for(const id of['#psay','#msay']){const e=$(id);if(e){e.hidden=!say;e.textContent=say}}
+ for(const id of['#psay','#msay']){const e=$(id);if(e){e.hidden=!say;e.textContent=say;e.style.setProperty('--sc',sc)}}
  const ps=$('#pstx');if(ps)ps.textContent=RM.on?'出去散步了，在上面的選單列。點這裡叫牠回來':petText(s);
  const next=Math.min(...[PT.fxT,PT.sayT].filter(t=>t>n));if(next<Infinity)PT.tm=setTimeout(petPaint,next-n+30)}
 function petView(v){$('#mini').hidden=!S.pet||!['vocab','video','list'].includes(v)||RM.on;petPaint()}
@@ -471,6 +471,109 @@ function petPlay(){const p=S.pet,known=W.filter(w=>S.box[w.n]);
  if(!V.play&&V.queue&&V.queue.length&&V.i>0&&V.i<V.queue.length){const{mode,range,queue,i,ok,done,state,again}=V;V.prev={mode,range,queue,i,ok,done,state,again}}
  V.mode='mc';V.range='smart';V.queue=shuffle(known.length>=5?known:W.slice(0,300)).slice(0,5);V.i=V.ok=V.done=0;V.state=null;V.again={};V.play=true;
  if(location.hash=='#vocab')vocab();else location.hash='vocab'}
+/* silly one-liners for tapping the pet, "setup|punchline": the bubble shows the setup, pauses, then adds the punchline
+   (a second tap skips the pause). S.jk is the shuffled rest of the round, so every line plays once before any repeats. */
+const JOKES=`麻雀雖小，|武藏小次郎
+麻雀雖小，|沒我衰小
+麻雀雖小，|被車輾到
+沉默是金，|晚的康橋
+船到橋頭|自然捲
+關公面前|耍蛋糕
+識時務者|林俊傑
+因禍得福|巧克力
+山不在高，有仙則名；水不在深，|good morning
+學海無涯，|回頭是岸
+不哭不哭，|奶茶配珍珠
+不哭不哭，眼淚是珍珠，|再哭變成豬
+冤冤相報何時了，|不如相約吃到飽
+路見不平，|挖土填坑
+東施效顰，|西施排汗
+想入非非，|非非不讓
+樹大必有枯枝，|人多必有白癡
+人非聖賢，|豬哥難免
+迅雷不及掩耳|盜鈴兒響叮噹
+三分天註定，七分靠打拼，|剩下九十分無能為力
+在哪裡跌倒，|就在哪裡躺下來
+善有善報，早有早報，|時候已到，沒有晚報
+善有善報，星有星爆，|不是不爆，十秒未到
+政治歸政治，|苓膏龜苓膏
+尊重、友善、|包容星
+當一天和尚，|敲一天鐘，ㄎㄧㄤ
+人比人氣死人，|蛋餅比蛋餅，起司蛋餅
+你可以侮辱我，|但你不能烏魯木齊
+關關難過，|但關關不說
+家家有本難念的經，|但家家不念
+吃麵麵|不加辣辣
+人生會背叛你，但數學不會，|不會就是不會
+聽君一席話，|如聽一席話
+七天不見，|如隔一週
+每過 60 秒，|就有一分鐘過去
+據我所知，|我一無所知
+我上次這麼無語，|還是在上次
+恭喜你|被我恭喜了
+人只要活著，|就不會死
+研究發現，|吃飯可以緩解飢餓
+我以過來人的身分告訴你，|我已經過來了
+退一萬步來說，|我根本聽不到你說話
+如果夏天不熱，|那還挺涼快的
+我知道你很急，|但你先別急
+你的出發點是好的，|但是你先別出發
+這件事不急，|但一定要快
+每當我閉上眼睛，|我就看不見
+記是記住了，|就是想不起來
+在我忘記之前，|我會一直記住
+如果我沒猜錯的話，|那一定是猜對了
+沒有人可以利用我，|因為我沒有用
+如果有人惹毛我，|我就毛絨絨地走開
+我吃過的鹽，|比你吃過的飯還鹹
+我爸和我媽，|竟然是同一天結婚的
+關於明天的事，|後天就知道了
+給你一個建議：|不要隨便給別人建議
+你要開心，|這樣就不會不開心了
+每天最睏的時候，|就是睡醒的時候
+我的願望很小，就四個字：|不勞而獲
+每個成功男人的背後|都有一條脊椎
+每個失敗的男人背後|都有一對屁股
+如果有人打了你的右臉，|那你右臉可能會痛
+你越是這樣，|我悅氏礦泉水
+我不善於表達，|但鱔魚意麵
+秦始皇統一天下，|我統一布丁
+積沙成塔，|積少化痰
+因為母鯊大，|所以公鯊小
+溫水煮青蛙，|清水祖師爺
+本是同根生，|香煎牛小排
+夜路走多了，|總匯三明治
+一朝被蛇咬，|處處聞啼鳥
+天地一沙鷗，|香菇海鮮粥
+人生本無常，|大腸包小腸
+人紅是非多，|活益比菲多
+女大十八變，|越變越隨便
+若要人不知，|就別耍白痴
+不聽老人言，|開心好幾年
+家和萬事興，|拎北話要聽
+天涼好個秋，|勸你別唱秋
+生活不如意，|缺少新台幣
+人生不如意，|缺乏一個億
+上班不容易，|全都靠演技
+夕陽無限好，|閉嘴不要吵
+眾生皆平等，|記得去看診
+知識就是力量，|培根就是熱量
+思念是一種病，|思樂是一種冰
+小橋流水人家，|古道梅子綠茶
+一山不容二虎，|除非一公一母
+無心插柳柳橙汁，|鳩佔鵲巢檸檬茶
+一人做事一人當，|丁丁做事叮叮噹
+一人做事薏仁湯，|似曾相似四神湯
+下不為例炸醬麵，|肥水不落阿華田
+你走你的陽關道，|我吃我的麥當勞
+一山還有一山高，|蘿蔔還有蘿蔔糕，雞蛋還有雞蛋糕
+你知道什麼比 24 更好笑嗎？|25！`.split('\n');
+function petJoke(){const n=Date.now();if(PT.jk){petPunch();return}
+ S.jk=(S.jk||[]).filter(i=>i<JOKES.length);if(!S.jk.length){S.jk=shuffle(JOKES.map((_,i)=>i));if(S.jk[S.jk.length-1]===S.jl)S.jk.reverse()}
+ S.jl=S.jk.pop();save();if(RM.on)rHide();
+ const[a,b]=JOKES[S.jl].split('|'),q=a.replace(/[，、：]$/,'')+(/？$/.test(a)?'':'……');
+ PT.jk={q,t:a+'\n'+b};petSay(q,4000);PT.jt=setTimeout(petPunch,1100+a.length*45)}
+function petPunch(){const j=PT.jk;clearTimeout(PT.jt);PT.jk=null;if(!j||!S.pet||PT.say!==j.q)return;petFx('happy',1400);petSay(j.t,2600+j.t.length*90)}
 function petOther(){const p=S.pet,q=S.pet2,o=p.type=='gecko'?'hamster':'gecko';
  if(q){const st=q.hatched?PSTAGE[Math.max(1,q.stage)]:PSTAGE[0];return`<button class="pswap" id="pswap" type="button"><img src="pets/${q.type}-${st[0]}.webp" alt=""><span><b>換${esc(q.name)}出場</b><br><span class="small mut">${q.hatched?st[1]+PNAME[q.type]+'，休息中不會變餓':PNAME[q.type]+'的蛋，出場練習才會孵化'}</span></span></button>`}
  return p.hatched?`<button class="pswap" id="pmore" type="button"><img src="pets/${o}-egg.webp" alt=""><span><b>再養一隻${PNAME[o]}</b><br><span class="small mut">兩隻輪流出場，飼料共用</span></span></button>`:''}
@@ -501,8 +604,7 @@ function petBind(){if(!S.pet){let k='hamster';document.querySelectorAll('.adopt'
   modal(`<h2>再養一隻${PNAME[o]}</h2><img src="pets/${o}-egg.webp" alt="" style="display:block;height:110px;margin:0 auto 10px"><p class="small mut">${esc(p.name)}會先去休息，等級和飽足度都會保留，隨時可以換回來。新的蛋要練習一次才會孵化。</p><label class="set">幫牠取名字<input id="pnm" class="srch" maxlength="12" placeholder="${PK[o].def}"></label><div class="row" style="margin-top:12px"><button class="btn ghost" id="cn" style="flex:1">取消</button><button class="btn" id="cf" style="flex:1">領養</button></div>`);
   $('#cn').onclick=close;$('#cf').onclick=()=>{petNew(o,($('#pnm').value.trim()||PK[o].def).slice(0,12));close();home()}};
  $('#ppic').onclick=()=>{if(!p.hatched){petSay('喀喀……蛋動了一下。去練習就會孵化');return}
-  const ks=W.filter(w=>S.box[w.n]&&S.box[w.n][0]>=3),w=(ks.length?ks:W.slice(0,200))[Math.random()*(ks.length||200)|0];
-  petFx('happy',1200);petSay(w.e,5000);say(w.e)};
+  petJoke()};
  $('#pren').onclick=()=>{modal(`<h2>幫牠改名字</h2><input id="pnm" class="srch" maxlength="12" value="${esc(p.name)}"><div class="row" style="margin-top:12px"><button class="btn ghost" id="cn" style="flex:1">取消</button><button class="btn" id="cf" style="flex:1">確定</button></div>`);
   $('#cn').onclick=close;$('#cf').onclick=()=>{p.name=($('#pnm').value.trim()||p.name).slice(0,12);save();close();home()}};
  if($('#pfeed')){$('#pfeed').onclick=petMenu;$('#pplay').onclick=petPlay;$('#ptidy').onclick=()=>location.hash='review'}}
@@ -596,7 +698,7 @@ const RE={
 function rPick(){const p=S.pet,hun=p.full<30,sl=p.joy>70?1.5:1,
  w={patrol:3,hint:tidy()<40||hun||!S.xp[today()]?4:0,trip:2*sl,peek:2*sl,stash:p.stash?2:0,fire:streak()?2:0,xp:1.5*sl,roll:hun?0:2*sl,doze:hun?0:1.5,card:2,sneeze:sl};
  let r=Math.random()*Object.values(w).reduce((a,b)=>a+b),k;for(k in w){r-=w[k];if(r<0)break}return k}
-async function rRun(k){if(RM.on||!rOk())return;RM.gen++;try{await rEnter();await RE[k||rPick()]();if(!k&&Math.random()<.4)await RE.patrol();await rLeave()}catch{}}
+async function rRun(k){if(RM.on||Date.now()<PT.sayT||!rOk())return;RM.gen++;try{await rEnter();await RE[k||rPick()]();if(!k&&Math.random()<.4)await RE.patrol();await rLeave()}catch{}}
 function rSched(){clearTimeout(RM.tm);RM.tm=setTimeout(async()=>{await rRun();rSched()},(RM.first?rnd(8,15):rnd(40,90)*Math.min(4,1+RM.n/3))*1e3);RM.first=false}
 async function rAfter(){await rw(rnd(2500,4000));await rLeave()}
 /* chase the tab underline when the page changes; leave if the new page is off-limits */
