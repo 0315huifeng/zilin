@@ -61,6 +61,9 @@ table{width:100%;border-collapse:collapse;font-size:15px}td,th{padding:8px 6px;b
 select{font:inherit;font-size:16px;min-height:44px;border-radius:6px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:4px 10px}
 .seg{display:flex;border-bottom:1px solid var(--line);gap:2px;flex-wrap:wrap}
 .seg button{flex:1 0 auto;white-space:nowrap;padding:0 6px;min-height:42px;border:0;background:none;font-size:17px;color:var(--mut);border-bottom:3px solid transparent;margin-bottom:-1px}
+.dks{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border-radius:8px;padding:4px;margin-bottom:16px}
+.dks button{min-height:44px;border:0;border-radius:6px;background:none;color:var(--mut);font-size:17px;font-family:"LXGW WenKai TC","Noto Serif TC",serif;cursor:pointer}
+.dks button[aria-pressed=true]{background:var(--card);color:var(--ink);font-weight:700;box-shadow:0 1px 4px #0002}
 .seg button[aria-pressed=true]{color:var(--ink);border-bottom-color:var(--ink)}
 .prog{display:flex;align-items:center;gap:10px;margin-bottom:14px}.prog .bar{flex:1;height:6px}
 .word{font:600 clamp(40px,8vw,56px)/1.05 "EB Garamond",serif;margin:6px 0}
@@ -131,7 +134,11 @@ details{margin-top:8px}summary{cursor:pointer;min-height:32px}
 .srch:focus{outline:2px solid var(--seal);border-color:var(--wash)}
 @media(max-width:600px){.wd{padding-left:4px}.wr{grid-template-columns:2.6em minmax(0,1fr) auto}}
 .modal{position:fixed;inset:0;background:#0009;display:grid;place-items:center;padding:16px;z-index:9}
-.modal .card{max-width:420px;width:100%}
+.modal .card{max-width:420px;width:100%;max-height:calc(100dvh - 32px);overflow:auto;margin:0}
+.nwl{max-height:min(52vh,440px);overflow:auto;margin:0 0 16px}.nwl section+section{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+.nwl h3{font-size:18px;margin:0 0 6px}.nwl ul{margin:0;padding-left:1.2em;line-height:1.7}.nwl li+li{margin-top:4px}
+#upd{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:8;display:flex;align-items:center;gap:12px;width:max-content;max-width:calc(100vw - 24px);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 8px 8px 16px;box-shadow:0 8px 24px #0003}
+#upd[hidden]{display:none}#upd .btn{min-height:40px;padding:6px 14px;font-size:16px;white-space:nowrap}
 @media(prefers-reduced-motion:no-preference){.pop{animation:ink .5s ease-out}@keyframes ink{from{opacity:0;filter:blur(3px)}}}
 @media(max-width:600px){.tabs{gap:8px;padding:0 8px}.tab+.tab::before{left:-5px}.tab{padding:6px 2px;font-size:14px}.seg button{font-size:15px;padding:0 3px}.feed .btn{width:100%;margin-left:0}.word{font-size:40px}.topin{gap:10px}.logo span{display:none}}
 
@@ -251,6 +258,7 @@ img.puff1{--px:1.035}img.puff2{--px:1.07}
 <div id="roam" hidden aria-hidden="true"><div class="rclip"><div class="rmv"><div class="rfl"><div class="rbob"><img class="rp" alt="" draggable="false"></div><span class="rcar"></span></div><span class="rhit"></span></div></div><span class="rsay" hidden></span></div></header>
 <main id="app"><div class="card"><h1>載入單字中…</h1><p class="mut" id="load">正在讀取 1500 單字範圍</p></div></main>
 <div id="dlg"></div>
+<div id="upd" role="status" hidden></div>
 <button id="mini" type="button" hidden><span class="pb"><span class="pr"><img data-pet alt=""></span></span><span class="msay" id="msay" hidden></span></button>
 <script src="bank.js"></script>
 <script src="reading.js"></script>
@@ -264,10 +272,22 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+
 const DAY=()=>{const d=new Date();return Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
 const IV=[0,1,2,4,7,15,30];
 const KEY='ntget-v1';let S;try{S=JSON.parse(localStorage.getItem(KEY))||{}}catch{S={}}
+const FIRST=!Object.keys(S).length;
 S={known:{},box:{},wrong:{},xp:{},days:[],pass:70,goalXP:200,mockWrong:[],best:null,...S};
 for(const n in S.known)if(!S.box[n])S.box[n]=[3,DAY()+4];S.known={};
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
-let W=[];const EXAM=new Date(2026,11,19);
+/* two word decks share one review system: NT = 南臺英檢 (n 1–1500), TQ = 多益 (n from 2001, ids must stay stable). W is the deck in use. */
+let W=[],NT=[],TQ=[];const tq=()=>S.deck=='tq'&&TQ.length>0,inTQ=n=>+n>2000,num=w=>inTQ(w.n)?w.n-2000:w.n;
+const setW=()=>{W=tq()?TQ:NT};
+const deckSeg=()=>TQ.length?`<div class="dks" role="group" aria-label="單字種類">${[['nt','南臺英檢單字'],['tq','多益單字']].map(([k,l])=>`<button type="button" data-dk="${k}" aria-pressed="${(k=='tq')==tq()}">${l}</button>`).join('')}</div>`:'';
+const deckBind=draw=>app.querySelectorAll('[data-dk]').forEach(b=>b.onclick=()=>{if((b.dataset.dk=='tq')==tq())return;S.deck=b.dataset.dk;save();setW();deckReset();draw();$(`[data-dk=${S.deck}]`)?.focus({preventScroll:true})});
+function deckReset(){Object.assign(V,{range:'smart',mode:V.mode=='gram'||V.mode=='read'?'card':V.mode,queue:null,prev:null,play:false,state:null,i:0});Object.assign(WL,{q:'',f:'all',r:'all',pg:0,open:null})}
+const TT=['一般商務','辦公室','人事','採購','財務與預算','企業發展','房屋與不動產','製造與物流','科技','旅遊','外食','娛樂','保健','通用字'];
+const tqRanges=()=>[['top',`優先背的 ${TQ.filter(w=>w.s>1).length} 字`],...TT.map(t=>['t:'+t,`${t}（${TQ.filter(w=>w.t==t).length}）`])];
+const inRange=(ws,r)=>r=='top'?ws.filter(w=>w.s>1):r.startsWith('t:')?ws.filter(w=>w.t==r.slice(2)):ws.slice(+r,+r+100);
+/* meaning without usage notes that would give the English word away */
+const zs=w=>w.z.replace(/（[^）]*[A-Za-z][^）]*）/g,''),zset=w=>zs(w).replace(/（[^）]*）/g,'').split(/[、；]/);
+const EXAM=new Date(2026,11,19);
 const SPK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>';
 /* ---------- ink-style sound kit: plucked guqin/zheng strings, wooden fish, bamboo flute, bowl bell, brush swish, all through a soft hall reverb ---------- */
 let AC=null,BUS=null;const KS={};
@@ -377,6 +397,22 @@ function say(lines,done){if(!ttsCheck())return;try{speechSynthesis.cancel();if(t
 function modal(html){$('#dlg').innerHTML=`<div class="modal" role="dialog" aria-modal="true"><div class="card pop">${html}</div></div>`}
 const close=()=>$('#dlg').innerHTML='';
 function toast(m){modal(`<p>${esc(m)}</p><button class="btn wide" id="dx">好</button>`);$('#dx').onclick=close}
+/* ---------- release notes: for every release add an entry at the TOP with n+1 (and bump CACHE in sw.js).
+   Returning users see every entry newer than S.ver once; first-time visitors see none. ---------- */
+const LOG=[
+ {n:3,d:'2026/12/13',t:'可以練多益單字了，守宮也來了',i:['新增<b>多益單字</b> 1,394 個：在首頁、單字練習、單字表或錯題本最上面，可以切換南臺英檢和多益，進度分開計算。','新寵物<b>豹紋守宮</b>：可以和黃金鼠輪流出場，飼料共用。','點一下寵物會講幹話，共 95 句，全部講完才會重複。','新增更新公告：有新版本時會告訴你改了什麼。']},
+ {n:2,d:'2026/12/08',t:'可以養寵物了',i:['領養<b>黃金鼠</b>，用練習得到的 XP 餵牠長大。','寵物會在選單上散步，可以在首頁的設定關掉。']},
+ {n:1,d:'2026/12/04',t:'字林上線',i:['1500 單字練習、模擬考、錯題本。','影片聽力：用官方影片素材練習聽力。','可以安裝到手機桌面，離線也能用。']}];
+if(S.ver==null){S.ver=FIRST?LOG[0].n:2;save()}
+function news(list,title){
+ modal(`<h2 id="nwt">${title}</h2><div class="nwl" tabindex="0" aria-labelledby="nwt">${list.map(e=>`<section><p class="mut small en" style="margin:0">${e.d}</p><h3>${e.t}</h3><ul>${e.i.map(x=>`<li>${x}</li>`).join('')}</ul></section>`).join('')}</div><button class="btn wide" id="dx">知道了</button>`);
+ const m=$('#dlg .modal'),bye=()=>{removeEventListener('keydown',esc1);if(m.isConnected)close();S.ver=LOG[0].n;save()},esc1=e=>{if(e.key=='Escape')bye()};
+ m.setAttribute('aria-labelledby','nwt');$('#dx').onclick=bye;m.onclick=e=>{if(e.target===m)bye()};addEventListener('keydown',esc1);$('#dx').focus({preventScroll:true})}
+/* wait until the opening animation and any other dialog are gone */
+function newsCheck(){const l=LOG.filter(e=>e.n>S.ver);if(!l.length)return;
+ if($('#intro')||$('#dlg').firstChild){setTimeout(newsCheck,400);return}news(l,'字林更新了')}
+/* a newer version finished downloading while this page was open */
+function updBar(){const u=$('#upd');if(!u.hidden)return;u.innerHTML='<span>新版本準備好了</span><button class="btn" type="button">更新</button>';u.hidden=false;u.querySelector('button').onclick=()=>location.reload()}
 /* ---------- xp / streak / srs ---------- */
 function gain(n){const t=today(),was=S.xp[t]||0;S.xp[t]=was+n;if(!S.days.includes(t))S.days.push(t);petGain(n);
  if(S.pet&&was<S.goalXP&&S.xp[t]>=S.goalXP){petFx('celebrate',3000);petSay('今日目標達成！你好棒！')}save();top()}
@@ -387,9 +423,10 @@ function streak(){let c=0;const d=new Date();if(!practiced(today()))d.setDate(d.
 function top(){$('#streak').textContent=streak();$('#xp').textContent=S.xp[today()]||0;petPaint()}
 function grade(n,ok){const b=S.box[n]||[0,0],lv=ok?Math.min(b[0]+1,6):0;S.box[n]=[lv,DAY()+(ok?IV[lv]:0)];
  if(ok){if(S.wrong[n]&&--S.wrong[n]<=0)delete S.wrong[n]}else S.wrong[n]=(S.wrong[n]||0)+1;
- if(ok&&lv==3&&b[0]==2){if(S.pet)S.pet.grow=S.pet.grow==null?mastered():S.pet.grow+1;const w=W.find(x=>x.n==n);if(w)setTimeout(()=>petSay(`「${w.w}」連續答對 3 次，記住了！`,4000),700)}save()}
+ if(ok&&lv==3&&b[0]==2){if(S.pet)S.pet.grow=S.pet.grow==null?mastered():S.pet.grow+1;const w=NT.concat(TQ).find(x=>x.n==n);if(w)setTimeout(()=>petSay(`「${w.w}」連續答對 3 次，記住了！`,4000),700)}save()}
 const mastered=()=>Object.values(S.box).filter(b=>b[0]>=3).length;
-const dueN=()=>Object.values(S.box).filter(b=>b[1]<=DAY()).length;
+const mine=o=>Object.keys(o).filter(n=>inTQ(n)==tq());
+const dueN=()=>mine(S.box).filter(n=>S.box[n][1]<=DAY()).length;
 /* ---------- pet ----------
    XP earned also fills a food bank (capped at 2x the daily goal); feeding spends it. Fullness and joy drain by the hour
    (half speed at night) and never kill the pet; tidiness mirrors the wrong-word list. Overfeeding fills the cheek pouches:
@@ -740,28 +777,30 @@ function go(){if(!W.length)return;const v=(location.hash||'#home').slice(1);cons
  if(f!=='mock')clearInterval(M.timer);petTick();views[f]();petView(f);rChase(f);scrollTo(0,0)}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>{location.hash=b.dataset.v});addEventListener('hashchange',go);
 /* ---------- home ---------- */
-function home(){const k=mastered(),pct=k/1500,days=Math.ceil((EXAM-new Date(new Date().toDateString()))/864e5);
+function home(){const k=mine(S.box).filter(n=>S.box[n][0]>=3).length,pct=k/W.length,days=Math.ceil((EXAM-new Date(new Date().toDateString()))/864e5);
  const tx=S.xp[today()]||0,gp=Math.min(1,tx/S.goalXP),C=2*Math.PI*80,due=dueN();
- app.innerHTML=`<section class="card pop"><div class="hero"><div>
+ app.innerHTML=`<section class="card pop">${deckSeg()}<div class="hero"><div>
  <p class="mut" style="margin:0">${days>0?'距離 115-1 南臺英檢（12/19 週六）還有':days==0?'今天就是考試日，加油！':'115-1 南臺英檢已結束'}</p>
  ${days>0?`<h1><span class="en" style="color:var(--pri);font-size:1.4em">${days}</span> 天</h1>`:''}
  <p style="margin:8px 0 4px;font-weight:700">今日目標 ${tx} / ${S.goalXP} XP ${tx>=S.goalXP?'<span class="tag ok small">達成</span>':''}</p><div class="bar"><i style="width:${gp*100}%"></i></div>
- <div class="row" style="margin-top:16px"><button class="btn" data-go="vocab">${due?`複習 ${due} 個單字`:'開始背單字'}</button><button class="btn ghost" data-go="mock">做一回模擬考</button></div></div>
+ <div class="row" style="margin-top:16px"><button class="btn" data-go="vocab">${due?`複習 ${due} 個${tq()?'多益':''}單字`:tq()?'開始背多益單字':'開始背單字'}</button><button class="btn ghost" data-go="mock">做一回模擬考</button></div></div>
  <div class="ring"><svg viewBox="0 0 190 190"><circle cx="95" cy="95" r="80" fill="none" stroke="var(--soft)" stroke-width="18"/>${k?`<circle cx="95" cy="95" r="80" fill="none" stroke="var(--ok)" stroke-width="18" stroke-linecap="round" stroke-dasharray="${C*pct} ${C}"/>`:''}</svg>
- <b>${k}<small>/ 1500 已熟記</small></b></div></div></section>
+ <b>${k}<small>/ ${W.length} ${tq()?'多益單字':'已熟記'}</small></b></div></div></section>
  ${petCard()}
  <section class="grid2"><div class="stat"><span class="mut small">連續練習</span><b>${streak()} 天</b></div><div class="stat"><span class="mut small">今天要複習</span><b>${due} 個字</b></div>
  <div class="stat"><span class="mut small">錯題本單字</span><b>${Object.keys(S.wrong).length} 個</b></div><div class="stat"><span class="mut small">模擬考最佳</span><b>${S.best==null?'—':S.best+' 分'}</b></div></section>
  <section class="card" style="margin-top:16px"><h2>我的設定</h2><div class="grid2">
  <label class="set">及格標準<select id="pass"><option value="70">其他學院 70 分</option><option value="80">商管學院 80 分</option></select></label>
  <label class="set">每日目標<select id="goal"><option value="100">輕鬆 100 XP</option><option value="200">標準 200 XP</option><option value="300">衝刺 300 XP</option><option value="500">考前 500 XP</option></select></label>${S.pet?`<label class="set">寵物在選單上散步<select id="roamset"><option value="1">開</option><option value="0">關</option></select></label>`:''}</div>
- <p class="small mut" style="margin-bottom:0">熟記的意思：同一個字在不同天連續答對 3 次。答錯的字會排在隔天優先複習。</p></section>
+ <p class="small mut" style="margin-bottom:0">熟記的意思：同一個字在不同天連續答對 3 次。答錯的字會排在隔天優先複習。</p>
+ <button class="btn ghost" id="nwb" type="button" style="margin-top:14px">更新紀錄</button></section>
  <section class="card"><h2>考試長怎樣</h2>
  <table><tr><th>部分</th><th>題型</th><td class="n">題數</td></tr>
  <tr><td>聽力</td><td>應答問題、簡短對話、簡短獨白</td><td class="n">25</td></tr>
  <tr><td>閱讀</td><td>單句填空、短篇閱讀、閱讀測驗</td><td class="n">35</td></tr>
  <tr><td><b>合計</b></td><td>約 55 分鐘（含入場）</td><td class="n">60</td></tr></table>
- <p class="small mut">內容為簡化英語（Global English），出題單字範圍是官方 Globish 1500 單字。考過即取得「外語能力檢定」畢業門檻。<br>資料來源：<a href="https://sites.google.com/stust.edu.tw/ntget/首頁">南臺英檢官網</a>、<a href="https://sites.google.com/stust.edu.tw/ntget/題型示範-demo-test">題型示範</a></p></section>`;
+ <p class="small mut">內容為簡化英語（Global English），出題單字範圍是官方 Globish 1500 單字。考過即取得「外語能力檢定」畢業門檻。<br>資料來源：<a href="https://sites.google.com/stust.edu.tw/ntget/首頁">南臺英檢官網</a>、<a href="https://sites.google.com/stust.edu.tw/ntget/題型示範-demo-test">題型示範</a>${TQ.length?'<br>'+TQSRC:''}</p></section>`;
+ deckBind(home);$('#nwb').onclick=()=>news(LOG,'更新紀錄');
  $('#pass').value=S.pass;$('#pass').onchange=e=>{S.pass=+e.target.value;save()};
  if($('#roamset')){$('#roamset').value=S.roam===false?'0':'1';$('#roamset').onchange=e=>{S.roam=e.target.value=='1';save();if(!S.roam&&RM.on)rHide()}}$('#goal').value=S.goalXP;$('#goal').onchange=e=>{S.goalXP=+e.target.value;save();home()};
  app.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>location.hash=b.dataset.go);petBind();petPaint()}
@@ -778,26 +817,26 @@ function infl(b,s){if(!s)return b;const cy=/[^aeiou]y$/.test(b);
  return /e$/.test(b)?b+s.slice(1):cy?b.slice(0,-1)+'i'+s:b+s}
 const cap=(s,like)=>/^[A-Z]/.test(like)?s[0].toUpperCase()+s.slice(1):s;
 function pool(){const r=V.range;if(r=='wrong')return W.filter(w=>S.wrong[w.n]);if(r=='due')return W.filter(w=>S.box[w.n]&&S.box[w.n][1]<=DAY());
- if(r=='smart'||r=='all')return W;const s=+r;return W.slice(s,s+100)}
+ if(r=='smart'||r=='all')return W;return inRange(W,r)}
 function startV(){V.play=false;V.prev=null;V.again={};V.i=0;V.ok=0;V.done=0;V.state=null;
  if(V.mode=='read'){V.queue=shuffle([...BANK.p5,...BANK.p6].filter(x=>x.s)).slice(0,5);vocab();return}
  if(V.mode=='gram'){V.queue=shuffle(BANK.p4.filter(x=>x[6]=='g')).slice(0,10);vocab();return}
  let p=pool();if(V.mode=='cloze')p=p.filter(w=>clozeRe(w).test(w.e));const d=DAY();
- const due=shuffle(p.filter(w=>S.box[w.n]&&S.box[w.n][1]<=d)),fresh=shuffle(p.filter(w=>!S.box[w.n])),rest=shuffle(p.filter(w=>S.box[w.n]&&S.box[w.n][1]>d));
+ const due=shuffle(p.filter(w=>S.box[w.n]&&S.box[w.n][1]<=d)),nw=p.filter(w=>!S.box[w.n]),fresh=shuffle(tq()&&V.range=='smart'?nw.slice(0,40):nw),rest=shuffle(p.filter(w=>S.box[w.n]&&S.box[w.n][1]>d));
  V.queue=(V.range=='smart'?[...due,...fresh]:[...due,...fresh,...rest]).slice(0,20);vocab()}
-function vocab(){const rs=[['0','1–100']];for(let s=100;s<1500;s+=100)rs.push([String(s),`${s+1}–${s+100}`]);
- const opt=[['smart','今日學習（複習＋新字）'],['due',`今天要複習（${dueN()}）`],['wrong','錯題本單字'],['all','全部 1500'],...rs].map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
- app.innerHTML=`<section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">單字與文法</h2>
+function vocab(){const T=tq(),rs=T?tqRanges():[];if(!T)for(let s=0;s<1500;s+=100)rs.push([String(s),`${s+1}–${s+100}`]);
+ const opt=[['smart','今日學習（複習＋新字）'],['due',`今天要複習（${dueN()}）`],['wrong','錯題本單字'],['all','全部 '+W.length],...rs].map(([v,l])=>`<option value="${v}">${l}</option>`).join('');
+ app.innerHTML=`<section class="card">${deckSeg()}<div class="row" style="justify-content:space-between"><h2 style="margin:0">${T?'多益單字':'單字與文法'}</h2>
  ${V.mode=='read'?'<span class="mut small">官網閱讀素材文章</span>':V.mode=='gram'?'<span class="mut small">Part IV 文法題，附解析</span>':`<select id="rg" aria-label="單字範圍">${opt}</select>`}</div>
- <div class="seg" style="margin-top:12px" role="group" aria-label="練習方式">${[['card','字卡'],['mc','選中文'],['cloze','例句填空'],['gram','文法題'],['read','閱讀']].map(([m,l])=>`<button data-m="${m}" aria-pressed="${V.mode==m}">${l}</button>`).join('')}</div></section>
+ <div class="seg" style="margin-top:12px" role="group" aria-label="練習方式">${[['card','字卡'],['mc','選中文'],['cloze',T?'搭配填空':'例句填空'],...(T?[]:[['gram','文法題'],['read','閱讀']])].map(([m,l])=>`<button data-m="${m}" aria-pressed="${V.mode==m}">${l}</button>`).join('')}</div></section>
  <section class="card" id="vc"></section>`;
- if($('#rg')){$('#rg').value=V.range;$('#rg').onchange=e=>{V.range=e.target.value;startV()}}
+ deckBind(vocab);if($('#rg')){$('#rg').value=V.range;$('#rg').onchange=e=>{V.range=e.target.value;startV()}}
  app.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{V.mode=b.dataset.m;startV()});
  if(V.queue==null){startV();return}drawV()}
-const ex=(w,zh=true)=>`<div class="ex"><div class="row" style="flex-wrap:nowrap"><p class="en" style="margin:0;flex:1;font-weight:700">${esc(w.e)}</p><button class="spk" id="exs" aria-label="朗讀例句">${SPK}</button></div>${zh?`<p class="mut" style="margin:6px 0 0">${esc(w.c)}</p>`:''}</div>`;
-function makeOpts(w){const i=W.indexOf(w),near=W.filter((x,j)=>x.p===w.p&&Math.abs(j-i)<250&&x.z!==w.z&&base(x)!==base(w));
- const src=near.length>=3?near:W.filter(x=>x.z!==w.z&&base(x)!==base(w));const d=shuffle(src).slice(0,3);
- if(V.mode=='mc')return shuffle([w,...d]).map(x=>({t:x.z,ok:x===w}));
+const ex=(w,zh=true)=>`<div class="ex"><div class="row" style="flex-wrap:nowrap"><p class="en" style="margin:0;flex:1;font-weight:700">${esc(w.e)}</p><button class="spk" id="exs" aria-label="朗讀例句">${SPK}</button></div>${zh&&w.c?`<p class="mut" style="margin:6px 0 0">${esc(w.c)}</p>`:''}</div>`;
+function makeOpts(w){const i=W.indexOf(w),mz=zset(w),ok=x=>x.z!==w.z&&base(x)!==base(w)&&(!inTQ(w.n)||!zset(x).some(z=>mz.includes(z))),near=W.filter((x,j)=>x.p===w.p&&Math.abs(j-i)<250&&ok(x));
+ const src=near.length>=3?near:W.filter(ok);const d=shuffle(src).slice(0,3);
+ if(V.mode=='mc')return shuffle([w,...d]).map(x=>({t:inTQ(x.n)?zs(x):x.z,ok:x===w}));
  const m=w.e.match(clozeRe(w))[1],b=base(w),sfx=m.toLowerCase().startsWith(b.toLowerCase())?m.slice(b.length).toLowerCase():'';
  return shuffle([{t:m,ok:true},...d.map(x=>({t:cap(infl(base(x),sfx),m),ok:false}))])}
 function drawV(){const c=$('#vc');if(!c)return;const q=V.queue;
@@ -811,7 +850,7 @@ function drawV(){const c=$('#vc');if(!c)return;const q=V.queue;
  if(V.mode=='read')return drawR(c,head);
  const w=q[V.i];
  if(V.mode=='card'){const shown=V.state=='show',lv=(S.box[w.n]||[0])[0];
-  c.innerHTML=head+`<div class="pop"><span class="mut small en">#${w.n} · ${lv?'熟練度 '+'●'.repeat(Math.min(lv,3))+'○'.repeat(Math.max(0,3-lv)):'新字'}</span><div class="row"><div class="word en">${esc(w.w)}</div><button class="spk" id="sp" aria-label="朗讀">${SPK}</button></div>
+  c.innerHTML=head+`<div class="pop"><span class="mut small en">#${num(w)} · ${w.t?w.t+' · ':''}${lv?'熟練度 '+'●'.repeat(Math.min(lv,3))+'○'.repeat(Math.max(0,3-lv)):'新字'}</span><div class="row"><div class="word en">${esc(w.w)}</div><button class="spk" id="sp" aria-label="朗讀">${SPK}</button></div>
   <span class="pos">${esc(w.p)}</span>${shown?`<p style="font-size:22px;font-weight:700;margin:12px 0 0">${esc(w.z)}</p>${ex(w)}`:''}</div>
   <div class="row" style="margin-top:20px">${shown?`<button class="btn bad" id="no" style="flex:1">還不熟</button><button class="btn ok" id="yes" style="flex:1">記住了</button>`:'<button class="btn wide" id="rv">翻面看意思</button>'}</div>`;
   $('#sp').onclick=()=>say(w.w);
@@ -820,10 +859,10 @@ function drawV(){const c=$('#vc');if(!c)return;const q=V.queue;
  if(!V.state||V.state.w!==w)V.state={w,o:makeOpts(w),pick:null};
  const st=V.state,ans=st.pick!=null,good=ans&&st.o[st.pick].ok;
  const prompt=V.mode=='mc'?`<span class="mut small">選出正確的中文意思</span><div class="row"><div class="word en">${esc(w.w)}</div><button class="spk" id="sp" aria-label="朗讀">${SPK}</button></div><span class="pos">${esc(w.p)}</span>`
-  :`<span class="mut small">選出最適合填入空格的字</span><p class="en" style="font-size:21px;font-weight:700;line-height:1.5">${esc(w.e).replace(clozeRe(w),'<u>　　　　</u>')}</p>`;
+  :`<span class="mut small">選出最適合填入空格的字</span><p class="en" style="font-size:21px;font-weight:700;line-height:1.5">${esc(w.e).replace(clozeRe(w),'<u>　　　　</u>')}</p>${inTQ(w.n)?`<p class="mut" style="margin:4px 0 0">提示：${esc(zs(w))}</p>`:''}`;
  c.innerHTML=head+`<div class="pop">${prompt}</div>${opts(st.o.map(x=>x.t),ans?st.o.findIndex(x=>x.ok):-1,st.pick,V.mode=='cloze')}
  ${ans?`<div class="feed ${good?'ok':'bad'}" id="fd"><span>${good?'答對了！ +10 XP':'正確答案：'+esc(st.o.find(x=>x.ok).t)}</span><button class="btn ${good?'ok':'bad'}" id="nx">繼續</button></div>
- ${V.mode=='mc'?ex(w):`<p><b class="en">${esc(w.w)}</b> <span class="pos">${esc(w.p)}</span> ${esc(w.z)}</p><p class="mut">${esc(w.c)}</p>`}`:''}`;
+ ${V.mode=='mc'?ex(w):`<p><b class="en">${esc(w.w)}</b> <span class="pos">${esc(w.p)}</span> ${esc(w.z)}</p>${w.c?`<p class="mut">${esc(w.c)}</p>`:''}`}`:''}`;
  if($('#sp'))$('#sp').onclick=()=>say(w.w);if($('#exs'))$('#exs').onclick=()=>say(w.e);
  c.querySelectorAll('.opt').forEach(b=>b.onclick=()=>pickV(+b.dataset.i));
  if($('#nx')){$('#nx').onclick=()=>nextV(0);$('#nx').focus({preventScroll:true});$('#fd').scrollIntoView({block:'nearest',behavior:'smooth'})}
@@ -914,39 +953,40 @@ function result(){const pass=M.score>=S.pass,wrong=M.Q.filter(q=>M.ans[q.id]!==q
  <section class="card"><h2>答錯的題目</h2>${wrong.map(q=>detail({...fromId(q.id),t:q.hide?'':q.t},M.ans[q.id],q.o,q.a)).join('')||'<p>全對，太強了！</p>'}</section>`;
  $('#re').onclick=()=>{M.done=false;M.on=false;mock()};$('#rv').onclick=()=>location.hash='review'}
 /* ---------- word list ---------- */
+const TQSRC='多益單字取自 <a href="https://www.newgeneralservicelist.com/toeic-service-list">TOEIC Service List 1.2</a>（Browne, C. &amp; Culligan, B.），並參考 <a href="https://prepedu.com/zh-hant/blog/toeic-vocabulary-by-topics">PREP</a> 與 <a href="https://readle-app.com/zh-hant/blog/toeic-vocabulary-list/">Readle</a> 的收錄範圍；中文、分類和搭配為本站整理。這份多益單字資料以 <a href="https://creativecommons.org/licenses/by-sa/4.0/deed.zh-hant">CC BY-SA 4.0</a> 分享。TOEIC 是 ETS 的註冊商標，本站與 ETS 無關。';
 let WL={q:'',f:'all',r:'all',pg:0,open:null};const PER=50;
 const stat=w=>{const b=S.box[w.n];return S.wrong[w.n]?'wrong':!b?'new':b[0]>=3?'done':'learn'};
-function list(){const rs=[['all','全部範圍']];for(let s=0;s<1500;s+=100)rs.push([String(s),`${s+1}–${s+100}`]);
+function list(){const T=tq(),rs=[['all','全部範圍'],...(T?tqRanges():[])];if(!T)for(let s=0;s<1500;s+=100)rs.push([String(s),`${s+1}–${s+100}`]);
  const cnt=k=>W.filter(w=>stat(w)==k).length;
- app.innerHTML=`<section class="card"><h2>Globish 1500 單字表</h2>
+ app.innerHTML=`<section class="card">${deckSeg()}<h2>${T?`多益 ${W.length} 單字表`:'Globish 1500 單字表'}</h2>
  <input class="srch" id="sq" type="search" placeholder="搜尋英文、中文或編號" value="${esc(WL.q)}" aria-label="搜尋單字">
  <div class="grid2" style="margin-top:10px"><label class="set">範圍<select id="sr">${rs.map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select></label>
  <label class="set">狀態<select id="sf"><option value="all">全部</option><option value="new">新字（${cnt('new')}）</option><option value="learn">學習中（${cnt('learn')}）</option><option value="done">已熟記（${cnt('done')}）</option><option value="wrong">錯題本（${cnt('wrong')}）</option></select></label></div>
- <p class="small mut" style="margin:10px 0 0">圓點是熟練度：綠點越多越熟；紅點表示在錯題本裡。點一個字可以看例句、聽發音。</p></section>
+ <p class="small mut" style="margin:10px 0 0">圓點是熟練度：綠點越多越熟；紅點表示在錯題本裡。點一個字可以看${T?'常見搭配':'例句'}、聽發音。${T?'<br>'+TQSRC:''}</p></section>
  <section class="card" id="wlc"></section>`;
- $('#sr').value=WL.r;$('#sf').value=WL.f;
+ deckBind(list);$('#sr').value=WL.r;$('#sf').value=WL.f;
  $('#sq').oninput=e=>{WL.q=e.target.value;WL.pg=0;WL.open=null;drawL()};
  $('#sr').onchange=e=>{WL.r=e.target.value;WL.pg=0;WL.open=null;drawL()};$('#sf').onchange=e=>{WL.f=e.target.value;WL.pg=0;WL.open=null;drawL()};drawL()}
 function drawL(){const c=$('#wlc');if(!c)return;const q=WL.q.trim().toLowerCase();
- let ws=W;if(WL.r!=='all')ws=ws.slice(+WL.r,+WL.r+100);if(WL.f!=='all')ws=ws.filter(w=>stat(w)==WL.f);
- if(q)ws=ws.filter(w=>/^\d+$/.test(q)?String(w.n).startsWith(q):w.w.toLowerCase().includes(q)||w.z.includes(q));
+ let ws=W;if(WL.r!=='all')ws=inRange(ws,WL.r);if(WL.f!=='all')ws=ws.filter(w=>stat(w)==WL.f);
+ if(q)ws=ws.filter(w=>/^\d+$/.test(q)?String(num(w)).startsWith(q):w.w.toLowerCase().includes(q)||w.z.includes(q));
  const pages=Math.max(1,Math.ceil(ws.length/PER));WL.pg=Math.min(WL.pg,pages-1);const pg=ws.slice(WL.pg*PER,WL.pg*PER+PER);
  const nav=pages>1?`<div class="row" style="justify-content:space-between;margin-top:12px"><button class="btn ghost" data-p="-1" ${WL.pg?'':'disabled'}>上一頁</button><span class="mut small en">${WL.pg+1} / ${pages}</span><button class="btn ghost" data-p="1" ${WL.pg<pages-1?'':'disabled'}>下一頁</button></div>`:'';
  c.innerHTML=`<p class="mut small" style="margin:0 0 6px">共 ${ws.length} 個字</p>${ws.length?'':'<p>找不到符合的單字。</p>'}
  <ul class="wl">${pg.map(w=>{const b=S.box[w.n],lv=b?Math.min(b[0],3):0,wr=!!S.wrong[w.n],o=WL.open===w.n;
-  return`<li><button class="wr" data-n="${w.n}" aria-expanded="${o}"><span class="n">${w.n}</span><span><b>${esc(w.w)}</b> <span class="pos">${esc(w.p)}</span><span class="z">${esc(w.z)}</span></span>
+  return`<li><button class="wr" data-n="${w.n}" aria-expanded="${o}"><span class="n">${num(w)}</span><span><b>${esc(w.w)}</b> <span class="pos">${esc(w.p)}</span><span class="z">${esc(w.z)}</span></span>
   <span class="lv ${wr?'w':''}" aria-label="${wr?'在錯題本':'熟練度 '+lv+'/3'}">${wr?'<i class="on"></i>':[0,1,2].map(i=>`<i class="${i<lv?'on':''}"></i>`).join('')}</span></button>
-  ${o?`<div class="wd"><div class="row" style="gap:8px;margin-bottom:10px"><button class="say" data-s="w">${SPK}<span>念單字</span><b class="en">${esc(w.w)}</b></button><button class="say" data-s="e">${SPK}<span>念例句</span></button></div><p class="en" style="margin:0;font-weight:700">${esc(w.e)}</p>
-  <p class="mut" style="margin:6px 0 10px">${esc(w.c)}</p><button class="btn ${wr?'ghost':''}" data-t="${w.n}">${wr?'移出錯題本':'加入錯題本'}</button></div>`:''}</li>`}).join('')}</ul>${nav}`;
+  ${o?`<div class="wd"><div class="row" style="gap:8px;margin-bottom:10px"><button class="say" data-s="w">${SPK}<span>念單字</span><b class="en">${esc(w.w)}</b></button><button class="say" data-s="e">${SPK}<span>${w.c?'念例句':'念搭配'}</span></button></div><p class="en" style="margin:0;font-weight:700">${esc(w.e)}</p>
+  <p class="mut" style="margin:6px 0 10px">${esc(w.c||'情境：'+w.t)}</p><button class="btn ${wr?'ghost':''}" data-t="${w.n}">${wr?'移出錯題本':'加入錯題本'}</button></div>`:''}</li>`}).join('')}</ul>${nav}`;
  c.querySelectorAll('.wr').forEach(b=>b.onclick=()=>{const n=+b.dataset.n;WL.open=WL.open===n?null:n;drawL()});
  c.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{WL.pg+=+b.dataset.p;WL.open=null;drawL();c.scrollIntoView()});
  const w=W.find(x=>x.n===WL.open);if(w){c.querySelector('[data-s=w]').onclick=()=>say(w.w);c.querySelector('[data-s=e]').onclick=()=>say(w.e);
   c.querySelector('[data-t]').onclick=()=>{if(S.wrong[w.n])delete S.wrong[w.n];else S.wrong[w.n]=1;save();drawL()}}}
 /* ---------- review + backup ---------- */
-function review(){const ws=W.filter(w=>S.wrong[w.n]).sort((a,b)=>S.wrong[b.n]-S.wrong[a.n]);const mq=S.mockWrong.filter(id=>{try{return fromId(id)}catch{return false}});
- app.innerHTML=(S.pet&&S.pet.hatched?`<section class="card row" style="flex-wrap:nowrap;gap:16px"><img src="pets/item-scraps.webp" alt="" style="width:64px;flex:none;opacity:${ws.length?1:.3}">
- <div><b>${esc(S.pet.name)}的窩：整潔 ${tidy()}%</b><p class="small mut" style="margin:2px 0 0">${ws.length?`每個錯題單字都是窩裡的一張錯字紙屑（現在 ${ws.length} 張）。把錯題答對兩次移出錯題本，窩就會變乾淨。`:'窩裡一張紙屑都沒有，乾乾淨淨！'}</p></div></section>`:'')
- +`<section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">錯題單字 <span class="en mut">${ws.length}</span></h2>
+function review(){const nw=Object.keys(S.wrong).length,ws=W.filter(w=>S.wrong[w.n]).sort((a,b)=>S.wrong[b.n]-S.wrong[a.n]);const mq=S.mockWrong.filter(id=>{try{return fromId(id)}catch{return false}});
+ app.innerHTML=(S.pet&&S.pet.hatched?`<section class="card row" style="flex-wrap:nowrap;gap:16px"><img src="pets/item-scraps.webp" alt="" style="width:64px;flex:none;opacity:${nw?1:.3}">
+ <div><b>${esc(S.pet.name)}的窩：整潔 ${tidy()}%</b><p class="small mut" style="margin:2px 0 0">${nw?`每個錯題單字都是窩裡的一張錯字紙屑（現在 ${nw} 張${TQ.length?'，南臺英檢和多益一起算':''}）。把錯題答對兩次移出錯題本，窩就會變乾淨。`:'窩裡一張紙屑都沒有，乾乾淨淨！'}</p></div></section>`:'')
+ +`<section class="card">${deckSeg()}<div class="row" style="justify-content:space-between"><h2 style="margin:0">${tq()?'多益':''}錯題單字 <span class="en mut">${ws.length}</span></h2>
  ${ws.length?'<button class="btn" id="pw">練習這些字</button>':''}</div>
  ${ws.length?`<table style="margin-top:12px"><tr><th>單字</th><th>意思</th><td class="n">錯</td></tr>${ws.map(w=>`<tr><td class="en"><b>${esc(w.w)}</b> <span class="pos">${esc(w.p)}</span></td><td>${esc(w.z)}</td><td class="n">${S.wrong[w.n]}</td></tr>`).join('')}</table>`:'<p class="mut">目前沒有。答錯或按「還不熟」的單字會出現在這裡，答對兩次就會移出。</p>'}</section>
  <section class="card"><h2>模擬考錯題 <span class="en mut">${mq.length}</span></h2><p class="small mut">下一回模擬考答對同一題，就會自動移出。</p>
@@ -954,7 +994,7 @@ function review(){const ws=W.filter(w=>S.wrong[w.n]).sort((a,b)=>S.wrong[b.n]-S.
  ${mq.length?'<button class="btn ghost" id="cm" style="margin-top:14px">清除模擬考錯題</button>':''}</section>
  <section class="card"><h2>備份與轉移進度</h2><p class="small mut">進度只存在這台裝置的瀏覽器裡。要換電腦或手機時，先在這裡複製備份碼，再到新裝置貼上匯入。</p>
  <div class="row"><button class="btn ghost" id="ex">產生備份碼</button><button class="btn ghost" id="im">匯入備份碼</button></div><div id="bk"></div></section>`;
- if($('#pw'))$('#pw').onclick=()=>{V.range='wrong';V.mode='mc';V.queue=null;location.hash='vocab'};
+ deckBind(review);if($('#pw'))$('#pw').onclick=()=>{V.range='wrong';V.mode='mc';V.queue=null;location.hash='vocab'};
  if($('#cm'))$('#cm').onclick=()=>{S.mockWrong=[];save();review()};
  $('#ex').onclick=()=>{const code=btoa(unescape(encodeURIComponent(JSON.stringify(S))));
   $('#bk').innerHTML=`<textarea readonly rows="4" id="cd">${esc(code)}</textarea><button class="btn" id="cp">複製備份碼</button>`;
@@ -962,7 +1002,7 @@ function review(){const ws=W.filter(w=>S.wrong[w.n]).sort((a,b)=>S.wrong[b.n]-S.
  $('#im').onclick=()=>{$('#bk').innerHTML=`<textarea rows="4" id="cd" placeholder="把備份碼貼在這裡"></textarea><button class="btn" id="go">匯入</button>`;
   $('#go').onclick=()=>{let d;try{d=JSON.parse(decodeURIComponent(escape(atob($('#cd').value.trim()))));if(!d||typeof d!='object'||!d.box)throw 0}catch{toast('備份碼看起來不完整，請重新複製一次。');return}
    modal(`<h2>要用備份取代目前進度嗎？</h2><p class="mut">這台裝置上現在的進度會被覆蓋。</p><div class="row"><button class="btn ghost" id="cn" style="flex:1">取消</button><button class="btn" id="cf" style="flex:1">取代</button></div>`);
-   $('#cn').onclick=close;$('#cf').onclick=()=>{S={...S,...d};save();close();top();toast('匯入完成！');review()}}}}
+   $('#cn').onclick=close;$('#cf').onclick=()=>{S={...S,...d,ver:S.ver};save();setW();deckReset();close();top();toast('匯入完成！');review()}}}}
 /* ---------- battle ---------- */
 const LIM=15000,BN=10;
 const B={rm:undefined,r:null,code:'',host:false,st:'idle',gid:'',qs:[],i:0,ans:[],t0:0,tk:0,peers:[],busy:false};
@@ -1040,7 +1080,9 @@ addEventListener('keydown',e=>{if(location.hash=='#battle'&&B.st=='play'&&/^[1-4
 /* ---------- install as an app (GitHub Pages only; the Claude artifact has its own frame) ---------- */
 if(!window.claude&&location.protocol=='https:'){
  for(const[r,h]of[['manifest','manifest.webmanifest'],['apple-touch-icon','apple-touch-icon.png']]){const l=document.createElement('link');l.rel=r;l.href=h;document.head.appendChild(l)}
- if('serviceWorker'in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+ if('serviceWorker'in navigator){const had=navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had)updBar()});
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').then(g=>document.addEventListener('visibilitychange',()=>{if(!document.hidden)g.update().catch(()=>{})})).catch(()=>{}))}}
 /* ---------- video listening (official 影片素材區 clips, played from YouTube) ---------- */
 const VID=window.VIDEO||[],VD={cur:null,ci:0,st:null,ok:0,n:0,cover:S.vcover||'cc'};S.vid=S.vid||{};
 const vTot=v=>v.clips.reduce((n,c)=>n+c.q.length,0),mmss=t=>(t/60|0)+':'+String(t%60).padStart(2,'0');
@@ -1098,6 +1140,6 @@ function vEnd(v){const n=vTot(v),b=S.vid[v.id];if(b==null||VD.ok>b){S.vid[v.id]=
  $('#vlist').onclick=()=>{VD.cur=null;video()}}
 /* ---------- boot ---------- */
 petTick();top();rBind();rSched();setInterval(()=>{petTick();petPaint()},6e4);
-fetch('words.json').then(r=>r.json()).then(d=>{W=d;go()}).catch(()=>{app.innerHTML='<div class="card"><h1>單字載入失敗</h1><p class="mut">請重新整理頁面。</p></div>'});
+Promise.all([fetch('words.json').then(r=>r.json()),fetch('words-toeic.json').then(r=>r.json()).catch(()=>[])]).then(([a,b])=>{NT=a;TQ=b;setW();go();newsCheck()}).catch(()=>{app.innerHTML='<div class="card"><h1>單字載入失敗</h1><p class="mut">請重新整理頁面。</p></div>'});
 }
 </script></body></html>
